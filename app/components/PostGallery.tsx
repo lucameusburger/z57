@@ -28,7 +28,7 @@ export default function PostGallery({
   title,
   priorityFirstImage = false,
 }: PostGalleryProps) {
-  const autoplay = React.useRef(
+  const [autoplay] = React.useState(() =>
     Autoplay({ delay: 2800, stopOnInteraction: false, stopOnMouseEnter: true })
   );
   const [api, setApi] = React.useState<CarouselApi>();
@@ -93,7 +93,7 @@ export default function PostGallery({
     <div className="w-full">
       <Carousel
         className="w-full"
-        plugins={[autoplay.current]}
+        plugins={[autoplay]}
         setApi={setApi}
         opts={{
           align: "start",

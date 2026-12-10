@@ -94,6 +94,8 @@ function Carousel({
 
     React.useEffect(() => {
         if (!api) return
+        // Reads the scroll state of the Embla instance once it exists.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         onSelect(api)
         api.on("reInit", onSelect)
         api.on("select", onSelect)

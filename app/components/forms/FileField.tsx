@@ -194,7 +194,7 @@ export default function FileField({
     void runQueue();
   };
 
-  const full = takenSlots() >= limit;
+  const full = items.filter((item) => item.status !== "error").length >= limit;
   const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
     event.preventDefault();
     setDragging(false);
