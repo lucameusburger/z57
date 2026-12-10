@@ -17,6 +17,7 @@ import SiteHeader from "@/app/components/SiteHeader";
 import { EditableRegion, EditableText } from "@einblick/editor/react";
 import { redirectIfEinblickRecordMoved } from "@einblick/sdk/next";
 import { notFound } from "next/navigation";
+import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import {
   absoluteUrl,
@@ -256,7 +257,7 @@ export default async function PostPage({ params }: PostPageProps) {
               className="px-4 py-5 md:col-span-3 md:px-7 md:py-7"
             >
               <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
+                remarkPlugins={[remarkGfm, remarkBreaks]}
                 components={{
                   h1: ({ children }) => (
                     <h1 className="text-lead mb-6">
