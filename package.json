@@ -17,7 +17,7 @@
     "brand:build": "bash scripts/build-brand-assets.sh"
   },
   "dependencies": {
-    "@einblick/analytics": "0.1.7",
+    "@einblick/analytics": "0.1.8",
     "@einblick/editor": "0.4.3",
     "@einblick/sdk": "3.50.0",
     "@gsap/react": "^2.1.1",
