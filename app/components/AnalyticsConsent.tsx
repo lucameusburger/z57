@@ -1,9 +1,12 @@
 "use client";
 
-import type { AnalyticsConsent } from "@einblick/analytics";
-import { Analytics } from "@einblick/analytics/next";
+import {
+  readGlobalPrivacyControl,
+  type AnalyticsConsent,
+} from "@einblick/analytics";
+import { Analytics, useStoredAnalyticsConsent } from "@einblick/analytics/next";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { OPEN_PRIVACY_SETTINGS_EVENT } from "@/app/lib/privacy-settings";
 
@@ -12,82 +15,39 @@ const STORAGE_KEY = "z57-analytics-consent-v1";
 type StoredDecision = Exclude<AnalyticsConsent, "unknown">;
 type ConsentView = "banner" | "preferences" | null;
 
-function hasGlobalPrivacyControl() {
-  return (
-    (navigator as Navigator & { globalPrivacyControl?: boolean })
-      .globalPrivacyControl === true
-  );
-}
+/** Global Privacy Control does not change while the page is open. */
+const subscribeNever = () => () => {};
 
 export default function AnalyticsConsentManager() {
-  const [consent, setConsent] = useState<AnalyticsConsent>("unknown");
-  const [view, setView] = useState<ConsentView>(null);
+  // The package hook owns storage under the key decisions have always used,
+  // so returning visitors keep theirs. It also follows other tabs and keeps a
+  // decision in memory for the visit when the browser refuses to store it.
+  const [consent, setConsent, isReady] = useStoredAnalyticsConsent({
+    storageKey: STORAGE_KEY,
+  });
+  const globalPrivacyControl = useSyncExternalStore(
+    subscribeNever,
+    readGlobalPrivacyControl,
+    () => false,
+  );
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [draftAnalytics, setDraftAnalytics] = useState(false);
-  const [globalPrivacyControl, setGlobalPrivacyControl] = useState(false);
-  const [isReady, setIsReady] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    queueMicrotask(() => {
-      if (cancelled) return;
-
-      const privacyControlEnabled = hasGlobalPrivacyControl();
-      setGlobalPrivacyControl(privacyControlEnabled);
-
-      try {
-        const stored = window.localStorage.getItem(STORAGE_KEY);
-
-        if (stored === "granted" || stored === "denied") {
-          setConsent(privacyControlEnabled ? "denied" : stored);
-          setDraftAnalytics(stored === "granted");
-        } else {
-          setView("banner");
-        }
-      } catch {
-        setView("banner");
-      } finally {
-        setIsReady(true);
-      }
-    });
-
-    const syncDecision = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY) return;
-
-      const privacyControlEnabled = hasGlobalPrivacyControl();
-      setGlobalPrivacyControl(privacyControlEnabled);
-
-      if (event.newValue === "granted" || event.newValue === "denied") {
-        setConsent(privacyControlEnabled ? "denied" : event.newValue);
-        setDraftAnalytics(event.newValue === "granted");
-        setView(null);
-      } else {
-        setConsent("unknown");
-        setDraftAnalytics(false);
-        setView("banner");
-      }
-    };
-
-    window.addEventListener("storage", syncDecision);
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener("storage", syncDecision);
-    };
-  }, []);
+  // The banner follows the stored decision: it shows until there is one. Only
+  // the preferences are opened and closed by hand. `unknown` also means the
+  // decision has not been read yet, so both wait for `isReady` below.
+  const view: ConsentView = preferencesOpen
+    ? "preferences"
+    : consent === "unknown"
+      ? "banner"
+      : null;
+  const setView = (next: ConsentView) =>
+    setPreferencesOpen(next === "preferences");
 
   const saveDecision = (decision: StoredDecision) => {
-    const effectiveDecision = globalPrivacyControl ? "denied" : decision;
-
-    setConsent(effectiveDecision);
+    setConsent(globalPrivacyControl ? "denied" : decision);
     setDraftAnalytics(decision === "granted");
     setView(null);
-
-    try {
-      window.localStorage.setItem(STORAGE_KEY, decision);
-    } catch {
-      // The in-memory decision still applies for this visit.
-    }
   };
 
   const openPreferences = () => {
