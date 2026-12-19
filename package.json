@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@einblick/analytics": "0.1.8",
-    "@einblick/editor": "0.4.3",
+    "@einblick/editor": "0.5.0",
     "@einblick/sdk": "3.50.0",
     "@gsap/react": "^2.1.1",
     "@radix-ui/react-checkbox": "^1.4.1",
